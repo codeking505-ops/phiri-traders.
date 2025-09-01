@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phiri Traders Pro</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f5f5f5; }
+    header { background:#222; color:white; padding:15px 20px; display:flex; justify-content:space-between; align-items:center; }
+    header h1 { margin:0; font-size:28px; }
+    nav a { color:white; margin-left:15px; text-decoration:none; font-weight:bold; }
+    main { padding:20px; }
+    .trading-section { display:flex; gap:20px; flex-wrap:wrap; }
+    .card { background:white; padding:20px; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.15); flex:1; min-width:320px; }
+    label, select, input, button { display:block; margin-top:10px; width:100%; font-size:16px; }
+    button { background:#222; color:white; border:none; padding:12px; border-radius:8px; cursor:pointer; font-weight:bold; }
+    button:hover { background:#444; }
+    .portfolio { margin-top:30px; }
+    table { width:100%; border-collapse: collapse; }
+    th, td { padding:12px; border-bottom:1px solid #ccc; text-align:left; }
+    canvas { max-width:100%; margin-top:20px; }
+    .metrics { display:flex; gap:20px; flex-wrap:wrap; margin-top:20px; }
+    .metric { background:#fff; padding:15px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.1); flex:1; text-align:center; }
+    .metric h3 { margin:5px 0; font-size:20px; }
+    .metric p { margin:0; font-size:16px; }
+    .footer { background:#222; color:white; text-align:center; padding:10px; margin-top:20px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Phiri Traders Pro</h1>
+    <nav>
+      <a href="#trade">Trade</a>
+      <a href="#portfolio">Portfolio</a>
+      <a href="#chart">Charts</a>
+      <a href="#metrics">Market</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="trade" class="trading-section">
+      <div class="card">
+        <h2>Buy / Sell</h2>
+        <label for="asset">Select Asset</label>
+        <select id="asset">
+          <option value="BTC">Bitcoin (BTC)</option>
+          <option value="ETH">Ethereum (ETH)</option>
+          <option value="LTC">Litecoin (LTC)</option>
+        </select>
+        <label for="amount">Amount</label>
+        <input type="number" id="amount" placeholder="Enter amount">
+        <button id="buyBtn">Buy</button>
+        <button id="sellBtn">Sell</button>
+      </div>
+
+      <div class="card">
+        <h2>Current Prices</h2>
+        <ul id="prices">
+          <li>BTC: $50000</li>
+          <li>ETH: $4000</li>
+          <li>LTC: $200</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="metrics" class="metrics">
+      <div class="metric"><h3>BTC/USD</h3><p id="metricBTC">$50000</p></div>
+      <div class="metric"><h3>ETH/USD</h3><p id="metricETH">$4000</p></div>
+      <div class="metric"><h3>LTC/USD</h3><p id="metricLTC">$200</p></div>
+    </section>
+
+    <section id="portfolio" class="portfolio">
+      <h2>Your Portfolio</h2>
+      <table>
+        <thead>
+          <tr><th>Asset</th><th>Amount</th><th>Value (USD)</th></tr>
+        </thead>
+        <tbody id="portfolioTable"></tbody>
+      </table>
+    </section>
+
+    <section id="chart" class="portfolio">
+      <h2>Price Chart</h2>
+      <canvas id="priceChart" height="200"></canvas>
+    </section>
+  </main>
+
+  <footer class="footer">
+    &copy; 2025 Phiri Traders Pro. All rights reserved.
+  </footer>
+
+  <script>
+    const prices = { BTC: 50000, ETH: 4000, LTC: 200 };
+    let portfolio = { BTC: 0, ETH: 0, LTC: 0 };
+    const priceHistory = { BTC: [50000], ETH: [4000], LTC: [200] };
+
+    function updatePortfolio(){
+      const tbody = document.getElementById('portfolioTable');
+      tbody.innerHTML='';
+      for(const asset in portfolio){
+        const value = (portfolio[asset]*prices[asset]).toFixed(2);
+        tbody.innerHTML += `<tr><td>${asset}</td><td>${portfolio[asset]}</td><td>$${value}</td></tr>`;
+      }
+      updateChart();
+    }
+
+    function updateMetrics(){
+      document.getElementById('metricBTC').textContent = `$${prices.BTC}`;
+      document.getElementById('metricETH').textContent = `$${prices.ETH}`;
+      document.getElementById('metricLTC').textContent = `$${prices.LTC}`;
+    }
+
+    function simulatePriceChange(asset){
+      const change = (Math.random()*500-250).toFixed(2);
+      prices[asset] = Math.max(1, prices[asset]+parseFloat(change));
+      const priceItem = document.querySelectorAll('#prices li');
+      priceItem.forEach(li => { if(li.textContent.startsWith(asset)) li.textContent = `${asset}: $${prices[asset]}`; });
+      priceHistory[asset].push(prices[asset]);
+      if(priceHistory[asset].length>50) priceHistory[asset].shift();
+      updateMetrics();
+    }
+
+    document.getElementById('buyBtn').addEventListener('click', ()=>{
+      const asset = document.getElementById('asset').value;
+      const amount = parseFloat(document.getElementById('amount').value);
+      if(amount>0){ portfolio[asset]+=amount; simulatePriceChange(asset); updatePortfolio(); alert(`Bought ${amount} ${asset}`); }
+    });
+
+    document.getElementById('sellBtn').addEventListener('click', ()=>{
+      const asset = document.getElementById('asset').value;
+      const amount = parseFloat(document.getElementById('amount').value);
+      if(amount>0 && amount<=portfolio[asset]){ portfolio[asset]-=amount; simulatePriceChange(asset); updatePortfolio(); alert(`Sold ${amount} ${asset}`); }
+      else alert('Insufficient balance');
+    });
+
+    const ctx = document.getElementById('priceChart').getContext('2d');
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: Array(50).fill(''),
+        datasets: [
+          { label: 'BTC', data: priceHistory.BTC, borderColor:'rgba(255,99,132,1)', fill:false, tension:0.2 },
+          { label: 'ETH', data: priceHistory.ETH, borderColor:'rgba(54,162,235,1)', fill:false, tension:0.2 },
+          { label: 'LTC', data: priceHistory.LTC, borderColor:'rgba(255,206,86,1)', fill:false, tension:0.2 }
+        ]
+      },
+      options: { responsive:true, animation:false, scales:{y:{beginAtZero:false}} }
+    });
+
+    function updateChart(){
+      chart.data.datasets[0].data = priceHistory.BTC;
+      chart.data.datasets[1].data = priceHistory.ETH;
+      chart.data.datasets[2].data = priceHistory.LTC;
+      chart.update();
+    }
+
+    updatePortfolio();
+    updateMetrics();
+  </script>
+</body>
+</html>
